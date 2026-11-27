@@ -1,0 +1,7 @@
+fastapi
+uvicorn
+python-multipart
+PyMuPDF
+pytesseract
+opencv-python-headless
+numpy
