@@ -1,6 +1,87 @@
 import { useEffect, useState } from "react";
+import AnnotationWorkspace from "./AnnotationWorkspace.jsx";
+import PageAnalysisResults from "./PageAnalysisResults.jsx";
 
 const initialHealth = { status: "checking", message: "Checking backend…" };
+
+function LayoutResults({ textLines, layoutBlocks, tables, coordinateUnits, documentId, pageNumber }) {
+  const pageSuffix =
+    pageNumber === undefined ? "" : `&page=${encodeURIComponent(pageNumber)}`;
+
+  return (
+    <div className="layout-results">
+      {textLines.length > 0 && (
+        <details open>
+          <summary>Reconstructed text lines ({textLines.length})</summary>
+          <ul className="layout-lines">
+            {textLines.map((line, index) => (
+              <li key={`${line.text}-${line.bbox.x0}-${line.bbox.y0}-${index}`}>
+                <strong>{line.text || "Unreadable line"}</strong>
+                <div>
+                  Orientation: {line.orientation} · {line.source_region_count} OCR regions
+                  {line.confidence !== null && ` · ${line.confidence.toFixed(1)}%`}
+                </div>
+                <a
+                  href={`/api/documents/${encodeURIComponent(documentId)}/region?x0=${line.bbox.x0}&y0=${line.bbox.y0}&x1=${line.bbox.x1}&y1=${line.bbox.y1}${pageSuffix}`}
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  Inspect original region
+                </a>
+              </li>
+            ))}
+          </ul>
+        </details>
+      )}
+
+      {layoutBlocks.length > 0 && (
+        <details>
+          <summary>Text blocks ({layoutBlocks.length})</summary>
+          <ul className="layout-lines">
+            {layoutBlocks.map((block, index) => (
+              <li key={`${block.text}-${block.bbox.x0}-${block.bbox.y0}-${index}`}>
+                <strong>{block.text || "Unreadable block"}</strong>
+                <div>
+                  {block.line_count} lines · {block.orientations.join(", ")}
+                </div>
+                <a
+                  href={`/api/documents/${encodeURIComponent(documentId)}/region?x0=${block.bbox.x0}&y0=${block.bbox.y0}&x1=${block.bbox.x1}&y1=${block.bbox.y1}${pageSuffix}`}
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  Inspect original region
+                </a>
+              </li>
+            ))}
+          </ul>
+        </details>
+      )}
+
+      {tables.length > 0 && (
+        <details>
+          <summary>Table candidates ({tables.length})</summary>
+          {tables.map((table, tableIndex) => (
+            <div
+              className="layout-table"
+              key={`${table.column_count}-${table.row_count}-${tableIndex}`}
+            >
+              <strong>
+                {table.row_count} rows · {table.column_count} detected columns
+              </strong>
+              <a
+                href={`/api/documents/${encodeURIComponent(documentId)}/region?x0=${table.bbox.x0}&y0=${table.bbox.y0}&x1=${table.bbox.x1}&y1=${table.bbox.y1}${pageSuffix}`}
+                target="_blank"
+                rel="noreferrer"
+              >
+                Inspect original table region
+              </a>
+            </div>
+          ))}
+        </details>
+      )}
+    </div>
+  );
+}
 
 function OCRRegions({ regions, coordinateUnits }) {
   if (regions.length === 0) {
@@ -8,85 +89,6 @@ function OCRRegions({ regions, coordinateUnits }) {
       <p className="page-no-text">
         No readable text was detected in this page or image.
       </p>
-    );
-  }
-
-  function LayoutResults({ textLines, layoutBlocks, tables, coordinateUnits, documentId, pageNumber }) {
-    const pageSuffix =
-      pageNumber === undefined ? "" : `&page=${encodeURIComponent(pageNumber)}`;
-
-    return (
-      <div className="layout-results">
-        {textLines.length > 0 && (
-          <details open>
-            <summary>Reconstructed text lines ({textLines.length})</summary>
-            <ul className="layout-lines">
-              {textLines.map((line, index) => (
-                <li key={`${line.text}-${line.bbox.x0}-${line.bbox.y0}-${index}`}>
-                  <strong>{line.text || "Unreadable line"}</strong>
-                  <div>
-                    Orientation: {line.orientation} · {line.source_region_count} OCR regions
-                    {line.confidence !== null && ` · ${line.confidence.toFixed(1)}%`}
-                  </div>
-                  <a
-                    href={`/api/documents/${encodeURIComponent(documentId)}/region?x0=${line.bbox.x0}&y0=${line.bbox.y0}&x1=${line.bbox.x1}&y1=${line.bbox.y1}${pageSuffix}`}
-                    target="_blank"
-                    rel="noreferrer"
-                  >
-                    Inspect original region
-                  </a>
-                </li>
-              ))}
-            </ul>
-          </details>
-        )}
-
-        {layoutBlocks.length > 0 && (
-          <details>
-            <summary>Text blocks ({layoutBlocks.length})</summary>
-            <ul className="layout-lines">
-              {layoutBlocks.map((block, index) => (
-                <li key={`${block.text}-${block.bbox.x0}-${block.bbox.y0}-${index}`}>
-                  <strong>{block.text || "Unreadable block"}</strong>
-                  <div>
-                    {block.line_count} lines · {block.orientations.join(", ")}
-                  </div>
-                  <a
-                    href={`/api/documents/${encodeURIComponent(documentId)}/region?x0=${block.bbox.x0}&y0=${block.bbox.y0}&x1=${block.bbox.x1}&y1=${block.bbox.y1}${pageSuffix}`}
-                    target="_blank"
-                    rel="noreferrer"
-                  >
-                    Inspect original region
-                  </a>
-                </li>
-              ))}
-            </ul>
-          </details>
-        )}
-
-        {tables.length > 0 && (
-          <details>
-            <summary>Table candidates ({tables.length})</summary>
-            {tables.map((table, tableIndex) => (
-              <div
-                className="layout-table"
-                key={`${table.column_count}-${table.row_count}-${tableIndex}`}
-              >
-                <strong>
-                  {table.row_count} rows · {table.column_count} detected columns
-                </strong>
-                <a
-                  href={`/api/documents/${encodeURIComponent(documentId)}/region?x0=${table.bbox.x0}&y0=${table.bbox.y0}&x1=${table.bbox.x1}&y1=${table.bbox.y1}${pageSuffix}`}
-                  target="_blank"
-                  rel="noreferrer"
-                >
-                  Inspect original table region
-                </a>
-              </div>
-            ))}
-          </details>
-        )}
-      </div>
     );
   }
 
@@ -238,6 +240,18 @@ function App() {
   const [health, setHealth] = useState(initialHealth);
   const [selectedFile, setSelectedFile] = useState(null);
   const [uploadedDocument, setUploadedDocument] = useState(null);
+  const [pageAnalysisResult, setPageAnalysisResult] = useState(null);
+  const [pageAnalysisError, setPageAnalysisError] = useState("");
+  const [isAnalyzingPages, setIsAnalyzingPages] = useState(false);
+  const [symbolDetectionResult, setSymbolDetectionResult] = useState(null);
+  const [symbolDetectionError, setSymbolDetectionError] = useState("");
+  const [isDetectingSymbols, setIsDetectingSymbols] = useState(false);
+  const [electricalTextResult, setElectricalTextResult] = useState(null);
+  const [electricalTextError, setElectricalTextError] = useState("");
+  const [isExtractingElectricalText, setIsExtractingElectricalText] = useState(false);
+  const [wireGeometryResult, setWireGeometryResult] = useState(null);
+  const [wireGeometryError, setWireGeometryError] = useState("");
+  const [isDetectingWires, setIsDetectingWires] = useState(false);
   const [uploadError, setUploadError] = useState("");
   const [isUploading, setIsUploading] = useState(false);
   const [processingResult, setProcessingResult] = useState(null);
@@ -260,6 +274,14 @@ function App() {
     setIsUploading(true);
     setUploadError("");
     setUploadedDocument(null);
+    setPageAnalysisResult(null);
+    setPageAnalysisError("");
+    setSymbolDetectionResult(null);
+    setSymbolDetectionError("");
+    setElectricalTextResult(null);
+    setElectricalTextError("");
+    setWireGeometryResult(null);
+    setWireGeometryError("");
     setProcessingResult(null);
     setProcessingError("");
     setOcrResult(null);
@@ -372,12 +394,116 @@ function App() {
     }
   }
 
+  async function handlePageAnalysis() {
+    if (!uploadedDocument) return;
+    setIsAnalyzingPages(true);
+    setPageAnalysisError("");
+    setPageAnalysisResult(null);
+    setSymbolDetectionResult(null);
+    setSymbolDetectionError("");
+    setElectricalTextResult(null);
+    setElectricalTextError("");
+    setWireGeometryResult(null);
+    setWireGeometryError("");
+    try {
+      const response = await fetch(
+        `/api/documents/${encodeURIComponent(uploadedDocument.document_id)}/analyze`,
+        { method: "POST" },
+      );
+      const result = await response.json().catch(() => null);
+      if (!response.ok) {
+        throw new Error(result?.detail || `Page analysis failed (HTTP ${response.status}).`);
+      }
+      if (!result) throw new Error("The server returned an invalid analysis response.");
+      setPageAnalysisResult(result);
+    } catch (error) {
+      setPageAnalysisError(
+        error instanceof Error ? error.message : "Page analysis failed.",
+      );
+    } finally {
+      setIsAnalyzingPages(false);
+    }
+  }
+
+  async function handleSymbolDetection() {
+    if (!uploadedDocument || !pageAnalysisResult) return;
+    setIsDetectingSymbols(true);
+    setSymbolDetectionError("");
+    setSymbolDetectionResult(null);
+    try {
+      const response = await fetch(
+        `/api/documents/${encodeURIComponent(uploadedDocument.document_id)}/detect-symbols`,
+        { method: "POST" },
+      );
+      const result = await response.json().catch(() => null);
+      if (!response.ok) {
+        throw new Error(result?.detail || `Region detection failed (HTTP ${response.status}).`);
+      }
+      if (!result) throw new Error("The server returned an invalid detection response.");
+      setSymbolDetectionResult(result);
+    } catch (error) {
+      setSymbolDetectionError(
+        error instanceof Error ? error.message : "Region detection failed.",
+      );
+    } finally {
+      setIsDetectingSymbols(false);
+    }
+  }
+
+  async function handleElectricalTextExtraction() {
+    if (!uploadedDocument || !pageAnalysisResult) return;
+    setIsExtractingElectricalText(true);
+    setElectricalTextError("");
+    setElectricalTextResult(null);
+    try {
+      const response = await fetch(
+        `/api/documents/${encodeURIComponent(uploadedDocument.document_id)}/extract-electrical-text`,
+        { method: "POST" },
+      );
+      const result = await response.json().catch(() => null);
+      if (!response.ok) {
+        throw new Error(result?.detail || `Electrical text extraction failed (HTTP ${response.status}).`);
+      }
+      if (!result) throw new Error("The server returned an invalid electrical-text response.");
+      setElectricalTextResult(result);
+    } catch (error) {
+      setElectricalTextError(
+        error instanceof Error ? error.message : "Electrical text extraction failed.",
+      );
+    } finally {
+      setIsExtractingElectricalText(false);
+    }
+  }
+
+  async function handleWireDetection() {
+    if (!uploadedDocument || !pageAnalysisResult) return;
+    setIsDetectingWires(true);
+    setWireGeometryError("");
+    setWireGeometryResult(null);
+    try {
+      const response = await fetch(
+        `/api/documents/${encodeURIComponent(uploadedDocument.document_id)}/detect-wires`,
+        { method: "POST" },
+      );
+      const result = await response.json().catch(() => null);
+      if (!response.ok) {
+        throw new Error(result?.detail || `Wire detection failed (HTTP ${response.status}).`);
+      }
+      if (!result) throw new Error("The server returned an invalid wire geometry response.");
+      setWireGeometryResult(result);
+    } catch (error) {
+      setWireGeometryError(
+        error instanceof Error ? error.message : "Wire detection failed.",
+      );
+    } finally {
+      setIsDetectingWires(false);
+    }
+  }
+
   async function handleIdentification() {
     if (!uploadedDocument) {
       return;
     }
-
-    setIsIdentifying(true);
     setIdentificationError("");
     setIdentificationResult(null);
 
@@ -477,10 +603,16 @@ function App() {
             id="document-file"
             type="file"
             accept=".pdf,.png,.jpg,.jpeg,application/pdf,image/png,image/jpeg"
-            disabled={isUploading || isProcessing || isOcrRunning}
+            disabled={isUploading || isProcessing || isOcrRunning || isAnalyzingPages}
             onChange={(event) => {
               setSelectedFile(event.target.files?.[0] ?? null);
               setUploadedDocument(null);
+              setPageAnalysisResult(null);
+              setPageAnalysisError("");
+              setSymbolDetectionResult(null);
+              setSymbolDetectionError("");
+              setElectricalTextResult(null);
+              setElectricalTextError("");
               setUploadError("");
               setProcessingResult(null);
               setProcessingError("");
@@ -493,7 +625,7 @@ function App() {
           <button
             type="submit"
             disabled={
-              !selectedFile || isUploading || isProcessing || isOcrRunning
+              !selectedFile || isUploading || isProcessing || isOcrRunning || isAnalyzingPages
             }
           >
             {isUploading ? "Uploading…" : "Upload document"}
@@ -540,8 +672,43 @@ function App() {
             <button
               className="process-button"
               type="button"
+              onClick={handlePageAnalysis}
+              disabled={isProcessing || isOcrRunning || isIdentifying || isAnalyzingPages}
+            >
+              {isAnalyzingPages ? "Analyzing document pages…" : "Analyze document pages"}
+            </button>
+            <button
+              className="process-button"
+              type="button"
+              onClick={handleSymbolDetection}
+              disabled={!pageAnalysisResult || isProcessing || isOcrRunning || isIdentifying || isAnalyzingPages || isDetectingSymbols}
+              title={pageAnalysisResult ? "Propose visual regions on analyzed pages" : "Run page analysis first"}
+            >
+              {isDetectingSymbols ? "Finding symbol regions…" : "Detect symbol regions"}
+            </button>
+            <button
+              className="process-button"
+              type="button"
+              onClick={handleElectricalTextExtraction}
+              disabled={!pageAnalysisResult || isProcessing || isOcrRunning || isIdentifying || isAnalyzingPages || isExtractingElectricalText}
+              title={pageAnalysisResult ? "Classify stored OCR and native text regions" : "Run page analysis first"}
+            >
+              {isExtractingElectricalText ? "Classifying electrical text…" : "Extract electrical text"}
+            </button>
+            <button
+              className="process-button"
+              type="button"
+              onClick={handleWireDetection}
+              disabled={!pageAnalysisResult || isProcessing || isOcrRunning || isIdentifying || isAnalyzingPages || isDetectingWires}
+              title={pageAnalysisResult ? "Detect wire geometry without inferring connectivity" : "Run page analysis first"}
+            >
+              {isDetectingWires ? "Detecting wire geometry…" : "Detect wire geometry"}
+            </button>
+            <button
+              className="process-button"
+              type="button"
               onClick={handleOcr}
-              disabled={isProcessing || isOcrRunning || isIdentifying}
+              disabled={isProcessing || isOcrRunning || isIdentifying || isAnalyzingPages}
             >
               {isOcrRunning ? "Running OCR…" : "Extract detected text regions"}
             </button>
@@ -549,7 +716,7 @@ function App() {
               className="process-button"
               type="button"
               onClick={handleIdentification}
-              disabled={isProcessing || isOcrRunning || isIdentifying}
+              disabled={isProcessing || isOcrRunning || isIdentifying || isAnalyzingPages}
             >
               {isIdentifying
                 ? "Identifying components…"
@@ -562,6 +729,39 @@ function App() {
           <p className="upload-message upload-message--error" role="alert">
             {processingError}
           </p>
+        )}
+
+        {pageAnalysisError && (
+          <p className="upload-message upload-message--error" role="alert">
+            {pageAnalysisError}
+          </p>
+        )}
+
+        {symbolDetectionError && (
+          <p className="upload-message upload-message--error" role="alert">
+            {symbolDetectionError}
+          </p>
+        )}
+
+        {electricalTextError && (
+          <p className="upload-message upload-message--error" role="alert">
+            {electricalTextError}
+          </p>
+        )}
+
+        {wireGeometryError && (
+          <p className="upload-message upload-message--error" role="alert">
+            {wireGeometryError}
+          </p>
+        )}
+
+        {pageAnalysisResult && (
+          <PageAnalysisResults
+            analysis={pageAnalysisResult}
+            symbolDetectionResult={symbolDetectionResult}
+            electricalTextResult={electricalTextResult}
+            wireGeometryResult={wireGeometryResult}
+          />
         )}
 
         {processingResult && (
@@ -702,6 +902,7 @@ function App() {
           </section>
         )}
       </section>
+      <AnnotationWorkspace documentId={uploadedDocument?.document_id} />
       <footer>
         Text extraction and OCR for uploaded PDFs and images
       </footer>
